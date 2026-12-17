@@ -954,13 +954,34 @@
     </div>
   </div>
 
+  <!-- MENÚ RADIAL DEL BOTÓN "+" -->
+  <div id="radial-backdrop" class="radial-backdrop" onclick="closePlusMenu()"></div>
+  <div id="radial-menu" class="radial-menu" aria-hidden="true">
+    <button type="button" class="radial-item r1" onclick="selectPlusAction('med')">
+      <span class="radial-circle"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M10.5 20.5L3.5 13.5a4.95 4.95 0 1 1 7-7l7 7a4.95 4.95 0 0 1-7 7z"/><line x1="8.5" y1="8.5" x2="15.5" y2="15.5"/></svg></span>
+      <span class="radial-lbl">Med. propio</span>
+    </button>
+    <button type="button" class="radial-item r2" onclick="selectPlusAction('reminder')">
+      <span class="radial-circle"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.1"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg></span>
+      <span class="radial-lbl">Recordatorio</span>
+    </button>
+    <button type="button" class="radial-item r3" onclick="selectPlusAction('symptom')">
+      <span class="radial-circle"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></span>
+      <span class="radial-lbl">Síntoma</span>
+    </button>
+    <button type="button" class="radial-item r4" onclick="selectPlusAction('doc')">
+      <span class="radial-circle"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg></span>
+      <span class="radial-lbl">Documento</span>
+    </button>
+  </div>
+
   <!-- BARRA INFERIOR PACIENTE (Inicio | + | Horario) -->
   <nav id="patient-bottom-nav" class="pt-bottom-nav hidden" aria-label="Navegación rápida">
     <button type="button" class="pt-bnav-btn active" data-bnav="inicio" onclick="navigate('inicio')" aria-label="Inicio">
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 10v10h14V10"/></svg>
       <span>Inicio</span>
     </button>
-    <button type="button" class="pt-bnav-plus" onclick="openQuickMedModal()" aria-label="Agregar medicamento o recordatorio">
+    <button type="button" id="pt-bnav-plus" class="pt-bnav-plus" onclick="togglePlusMenu()" aria-label="Opciones rápidas" aria-expanded="false">
       <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
     </button>
     <button type="button" class="pt-bnav-btn" data-bnav="horario" onclick="navigate('horario')" aria-label="Horario">
@@ -969,12 +990,12 @@
     </button>
   </nav>
 
-  <!-- MODAL RÁPIDO "+" (Agregar recordatorio personal) -->
+  <!-- MODAL 1: MEDICAMENTO PROPIO -->
   <div id="modal-quick-med" class="modal-backdrop" onclick="if(event.target.id==='modal-quick-med') closeQuickMedModal()">
     <div class="modal-dialog modal-med" role="dialog" aria-modal="true" aria-labelledby="quick-med-title">
       <div class="modal-head">
         <div>
-          <h2 id="quick-med-title">Agregar recordatorio</h2>
+          <h2 id="quick-med-title">Agregar medicamento propio</h2>
           <p class="modal-sub">Solo seguimiento personal en tu dispositivo.</p>
         </div>
         <button type="button" class="modal-close" aria-label="Cerrar" onclick="closeQuickMedModal()">×</button>
@@ -996,6 +1017,97 @@
         <div class="modal-footer">
           <button type="button" class="btn" onclick="closeQuickMedModal()">Cancelar</button>
           <button type="submit" class="btn btn-teal">Guardar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 2: RECORDATORIO -->
+  <div id="modal-quick-reminder" class="modal-backdrop" onclick="if(event.target.id==='modal-quick-reminder') closeModalById('modal-quick-reminder')">
+    <div class="modal-dialog modal-med" role="dialog" aria-modal="true" aria-labelledby="quick-rem-title">
+      <div class="modal-head">
+        <div>
+          <h2 id="quick-rem-title">Agregar recordatorio</h2>
+          <p class="modal-sub">Programa un aviso de toma o control diario.</p>
+        </div>
+        <button type="button" class="modal-close" aria-label="Cerrar" onclick="closeModalById('modal-quick-reminder')">×</button>
+      </div>
+      <form onsubmit="saveQuickReminder(event)">
+        <div class="field"><label for="qr-title">Título del recordatorio</label><input id="qr-title" type="text" placeholder="Ej. Tomar presión arterial" required /></div>
+        <div class="form-grid">
+          <div class="field"><label for="qr-time">Hora</label><input id="qr-time" type="text" value="9:00 AM" required /></div>
+          <div class="field">
+            <label for="qr-freq">Frecuencia</label>
+            <select id="qr-freq">
+              <option>Todos los días</option>
+              <option>Solo hoy</option>
+              <option>Cada semana</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn" onclick="closeModalById('modal-quick-reminder')">Cancelar</button>
+          <button type="submit" class="btn btn-teal">Guardar recordatorio</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 3: SÍNTOMA (con medicamento asociado + fotografía opcional) -->
+  <div id="modal-quick-symptom" class="modal-backdrop" onclick="if(event.target.id==='modal-quick-symptom') closeModalById('modal-quick-symptom')">
+    <div class="modal-dialog modal-med" role="dialog" aria-modal="true" aria-labelledby="quick-sym-title">
+      <div class="modal-head">
+        <div>
+          <h2 id="quick-sym-title">Registrar síntoma</h2>
+          <p class="modal-sub">Lleva un registro de cómo te sientes para tu seguimiento.</p>
+        </div>
+        <button type="button" class="modal-close" aria-label="Cerrar" onclick="closeModalById('modal-quick-symptom')">×</button>
+      </div>
+      <form onsubmit="saveQuickSymptom(event)">
+        <div class="field"><label for="qs-desc">¿Qué síntoma presentas?</label><input id="qs-desc" type="text" placeholder="Ej. Mareo leve o erupción en la piel" required /></div>
+        <div class="field">
+          <label for="qs-med">¿Ocurrió después de tomar algún medicamento?</label>
+          <select id="qs-med"></select>
+        </div>
+        <div class="field">
+          <label for="qs-photo">Fotografía (opcional, si es un síntoma visible)</label>
+          <input id="qs-photo" type="file" accept="image/*" capture="environment" onchange="previewSymptomPhoto(this)" />
+          <div id="qs-photo-preview" class="sym-photo-preview hidden"></div>
+        </div>
+        <div id="qs-feedback" class="status-box"></div>
+        <div class="modal-footer">
+          <button type="button" class="btn" onclick="closeModalById('modal-quick-symptom')">Cancelar</button>
+          <button type="submit" class="btn btn-teal">Guardar síntoma</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 4: DOCUMENTO -->
+  <div id="modal-quick-doc" class="modal-backdrop" onclick="if(event.target.id==='modal-quick-doc') closeModalById('modal-quick-doc')">
+    <div class="modal-dialog modal-med" role="dialog" aria-modal="true" aria-labelledby="quick-doc-title">
+      <div class="modal-head">
+        <div>
+          <h2 id="quick-doc-title">Agregar documento</h2>
+          <p class="modal-sub">Guarda resultados externos, órdenes o fórmulas en PDF/imagen.</p>
+        </div>
+        <button type="button" class="modal-close" aria-label="Cerrar" onclick="closeModalById('modal-quick-doc')">×</button>
+      </div>
+      <form onsubmit="saveQuickDoc(event)">
+        <div class="field"><label for="qd-title">Nombre del documento</label><input id="qd-title" type="text" placeholder="Ej. Examen de tiroides" required /></div>
+        <div class="field">
+          <label for="qd-type">Tipo</label>
+          <select id="qd-type">
+            <option>Resultados Laboratorio</option>
+            <option>Fórmula médica</option>
+            <option>Resumen de atención</option>
+            <option>Imagen diagnóstica</option>
+          </select>
+        </div>
+        <div class="field"><label for="qd-file">Archivo (PDF o imagen)</label><input id="qd-file" type="file" accept=".pdf,image/*" required /></div>
+        <div class="modal-footer">
+          <button type="button" class="btn" onclick="closeModalById('modal-quick-doc')">Cancelar</button>
+          <button type="submit" class="btn btn-teal">Guardar documento</button>
         </div>
       </form>
     </div>

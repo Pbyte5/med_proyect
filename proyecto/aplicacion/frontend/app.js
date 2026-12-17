@@ -970,6 +970,134 @@ function renderHorario() {
   }).join('');
 }
 
+function togglePlusMenu() {
+  const menu = document.getElementById('radial-menu');
+  const backdrop = document.getElementById('radial-backdrop');
+  const btn = document.getElementById('pt-bnav-plus');
+  if (!menu || !btn) return;
+  const open = !menu.classList.contains('open');
+  menu.classList.toggle('open', open);
+  if (backdrop) backdrop.classList.toggle('open', open);
+  btn.classList.toggle('open', open);
+  btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+
+function closePlusMenu() {
+  const menu = document.getElementById('radial-menu');
+  const backdrop = document.getElementById('radial-backdrop');
+  const btn = document.getElementById('pt-bnav-plus');
+  if (menu) menu.classList.remove('open');
+  if (backdrop) backdrop.classList.remove('open');
+  if (btn) {
+    btn.classList.remove('open');
+    btn.setAttribute('aria-expanded', 'false');
+  }
+}
+
+function closeModalById(id) {
+  const el = document.getElementById(id);
+  if (el) el.classList.remove('open');
+}
+
+function selectPlusAction(kind) {
+  closePlusMenu();
+  if (kind === 'med') {
+    openQuickMedModal();
+  } else if (kind === 'reminder') {
+    document.getElementById('modal-quick-reminder').classList.add('open');
+  } else if (kind === 'symptom') {
+    const sel = document.getElementById('qs-med');
+    sel.innerHTML = '<option value="">Ninguno / no relacionado con medicamento</option>' +
+      HOME_MEDS.map(m => `<option value="${m.nombre} ${m.conc}">Después de tomar ${m.nombre} ${m.conc}</option>`).join('');
+    document.getElementById('qs-photo-preview').classList.add('hidden');
+    document.getElementById('qs-feedback').className = 'status-box';
+    document.getElementById('modal-quick-symptom').classList.add('open');
+  } else if (kind === 'doc') {
+    document.getElementById('modal-quick-doc').classList.add('open');
+  }
+}
+
+function previewSymptomPhoto(input) {
+  const box = document.getElementById('qs-photo-preview');
+  const file = input.files && input.files[0];
+  if (!file) {
+    box.classList.add('hidden');
+    return;
+  }
+  const url = URL.createObjectURL(file);
+  box.innerHTML = `<img src="${url}" alt="Foto del síntoma" /><span class="field-hint">${file.name}</span>`;
+  box.classList.remove('hidden');
+}
+
+function saveQuickReminder(ev) {
+  ev.preventDefault();
+  const title = document.getElementById('qr-title').value.trim();
+  const hora = document.getElementById('qr-time').value.trim();
+  const freq = document.getElementById('qr-freq').value;
+  if (!title) return;
+  HOME_MEDS.push({
+    id: `rem-${Date.now()}`,
+    nombre: title,
+    conc: '',
+    forma: 'drops',
+    formaLabel: 'Recordatorio',
+    frecuencia: freq,
+    hora,
+    chips: [hora, freq],
+    estado: 'Recordatorio',
+    estadoNota: 'Recordatorio personal',
+    estadoTone: 'pill-info',
+    tomadasMes: 0,
+    totalMes: 30,
+    tomadaHoy: false,
+    cum: '—',
+    trazabilidad: [
+      { label: 'Creado', sub: 'Por paciente', done: true },
+      { label: 'Aviso', sub: hora, done: true },
+      { label: 'Completado', sub: 'Pendiente hoy', done: false },
+    ],
+  });
+  closeModalById('modal-quick-reminder');
+  ev.target.reset();
+  renderHomeMeds();
+  renderHorario();
+}
+
+function saveQuickSymptom(ev) {
+  ev.preventDefault();
+  const desc = document.getElementById('qs-desc').value.trim();
+  const med = document.getElementById('qs-med').value;
+  const photo = document.getElementById('qs-photo').files[0];
+  if (!desc) return;
+  QF_FV_REPORTES.unshift({
+    titulo: `${desc}${med ? ` — ${med}` : ''}`,
+    meta: `Valentina Rojas · Reportado hoy${photo ? ` · Foto adjunta: ${photo.name}` : ''}`,
+    badge: 'Reportado por paciente',
+    tone: 'pill-warn',
+  });
+  closeModalById('modal-quick-symptom');
+  ev.target.reset();
+  document.getElementById('qs-photo-preview').classList.add('hidden');
+}
+
+function saveQuickDoc(ev) {
+  ev.preventDefault();
+  const title = document.getElementById('qd-title').value.trim();
+  const type = document.getElementById('qd-type').value;
+  const file = document.getElementById('qd-file').files[0];
+  if (!title) return;
+  DOCS_DATA.unshift({
+    title,
+    sub: `Hoy · ${type}${file ? ` · ${file.name}` : ''}`,
+    badge: 'Subido por paciente',
+    tone: 'pill-info',
+  });
+  renderDocs();
+  closeModalById('modal-quick-doc');
+  ev.target.reset();
+  navigate('documentos');
+}
+
 function openQuickMedModal() {
   document.getElementById('modal-quick-med').classList.add('open');
 }
@@ -1232,8 +1360,13 @@ document.addEventListener('keydown', ev => {
   if (ev.key === 'Escape') {
     closePopovers();
     closeSidebar();
+    closePlusMenu();
     cerrarModal();
     cerrarModalMed();
+    closeQuickMedModal();
+    closeModalById('modal-quick-reminder');
+    closeModalById('modal-quick-symptom');
+    closeModalById('modal-quick-doc');
   }
 });
 
