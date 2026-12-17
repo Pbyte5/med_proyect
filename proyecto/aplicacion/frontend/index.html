@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MedFiles — Connected Care</title>
+  <link rel="icon" href="logo.png" type="image/png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- =====================================================================
+       1. PANTALLA DE LOGIN / REGISTRO
+       - Móvil: Paciente (Cédula + PIN + Registro)
+       - Escritorio: Personal clínico / Admin (Usuario + Contraseña)
+       ===================================================================== -->
+  <section id="login-page" class="login-page">
+    <div class="login-blob login-blob-1" aria-hidden="true"></div>
+    <div class="login-blob login-blob-2" aria-hidden="true"></div>
+    <div class="login-blob login-blob-3" aria-hidden="true"></div>
+
+    <div class="auth-card">
+      <div class="auth-top">
+        <button type="button" id="auth-back-btn" class="auth-top-btn hidden" onclick="setAuthMode('login')" aria-label="Volver a iniciar sesión">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6"/>
+          </svg>
+        </button>
+        <span id="auth-top-spacer"></span>
+        <button type="button" class="auth-lang-btn" onclick="toggleLang()" data-lang-btn>ES</button>
+      </div>
+
+      <div class="auth-brand">
+        <div class="auth-logo-wrap">
+          <img src="logo.png" alt="MedFiles" />
+        </div>
+        <h1 class="auth-title">Med<span>Files</span></h1>
+        <p class="auth-subtitle" id="auth-subtitle">Acceso institucional</p>
+      </div>
+
+      <!-- MODO PERSONAL (ESCRITORIO: Usuario + Contraseña) -->
+      <form id="form-staff" class="auth-form" onsubmit="handleStaffLogin(event)">
+        <div class="auth-field">
+          <label for="staff-user" class="sr-only">Usuario o correo</label>
+          <input id="staff-user" type="text" value="admin@medfiles.co" placeholder="Usuario o correo institucional" autocomplete="username" required />
+        </div>
+
+        <div class="auth-field">
+          <label for="staff-pass" class="sr-only">Contraseña</label>
+          <input id="staff-pass" type="password" value="••••••••" placeholder="Contraseña" autocomplete="current-password" required />
+        </div>
+
+        <div class="auth-field" style="margin-bottom:0.85rem;">
+          <label for="staff-role" class="auth-mini-label">Rol</label>
+          <select id="staff-role" class="auth-select">
+            <option value="admin">Administrador / TI</option>
+            <option value="qf">Químico Farmacéutico (QF)</option>
+            <option value="medico">Médico</option>
+            <option value="farmacia">Farmacia</option>
+          </select>
+        </div>
+
+        <div class="auth-forgot">
+          <a href="#" onclick="event.preventDefault(); showAuthMsg('Contacta al administrador de TI para restablecer tu contraseña.', 'staff')">¿Olvidaste tu contraseña?</a>
+        </div>
+
+        <label class="auth-remember">
+          <input type="checkbox" checked />
+          <span>Recordarme</span>
+        </label>
+
+        <div id="auth-msg-staff" class="auth-msg hidden"></div>
+
+        <button type="submit" class="auth-submit">Ingresar</button>
+
+        <div class="auth-switch">
+          <span>¿Eres paciente?</span>
+          <button type="button" onclick="setAuthMode('login')">Entrar con cédula y PIN</button>
+        </div>
+      </form>
+
+      <!-- MODO PACIENTE (MÓVIL: Cédula + PIN) -->
+      <form id="form-login" class="auth-form hidden" onsubmit="handleLogin(event)">
+        <div class="auth-field">
+          <label for="login-cedula" class="sr-only">Cédula</label>
+          <input id="login-cedula" type="text" inputmode="numeric" pattern="[0-9]*" value="123456789" placeholder="Cédula" autocomplete="username" required />
+        </div>
+
+        <div class="auth-field">
+          <label for="login-pin" class="sr-only">PIN</label>
+          <input id="login-pin" type="password" inputmode="numeric" maxlength="6" value="1234" placeholder="PIN (4 a 6 dígitos)" autocomplete="current-password" required />
+        </div>
+
+        <div class="auth-forgot">
+          <a href="#" onclick="event.preventDefault(); showAuthMsg('Contacta a tu IPS o soporte para restablecer tu PIN.', 'login')">¿Olvidaste tu PIN?</a>
+        </div>
+
+        <label class="auth-remember">
+          <input type="checkbox" id="login-remember" checked />
+          <span>Recordarme</span>
+        </label>
+
+        <div id="auth-msg-login" class="auth-msg hidden"></div>
+
+        <button type="submit" class="auth-submit">Ingresar</button>
+
+        <div class="auth-switch">
+          <span>¿No tienes cuenta?</span>
+          <button type="button" onclick="setAuthMode('register')">Crear cuenta</button>
+        </div>
+      </form>
+
+      <!-- MODO REGISTRO PACIENTE -->
+      <form id="form-register" class="auth-form hidden" onsubmit="handleRegister(event)">
+        <div class="auth-field">
+          <label for="reg-nombre" class="sr-only">Nombre completo</label>
+          <input id="reg-nombre" type="text" placeholder="Nombre completo" required />
+        </div>
+
+        <div class="auth-field">
+          <label for="reg-cedula" class="sr-only">Cédula</label>
+          <input id="reg-cedula" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="Cédula" required />
+        </div>
+
+        <div class="auth-field">
+          <label for="reg-pin" class="sr-only">Crear PIN</label>
+          <input id="reg-pin" type="password" inputmode="numeric" minlength="4" maxlength="6" placeholder="Crear PIN (4 a 6 dígitos)" required />
+        </div>
+
+        <div class="auth-field">
+          <label for="reg-pin2" class="sr-only">Confirmar PIN</label>
+          <input id="reg-pin2" type="password" inputmode="numeric" minlength="4" maxlength="6" placeholder="Confirmar PIN" required />
+        </div>
+
+        <div id="auth-msg-reg" class="auth-msg hidden"></div>
+
+        <button type="submit" class="auth-submit" style="margin-top:1.15rem;">Crear cuenta</button>
+
+        <div class="auth-switch">
+          <span>¿Ya tienes cuenta?</span>
+          <button type="button" onclick="setAuthMode('login')">Ingresar</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- =====================================================================
+       2. SPLASH DE TRANSICIÓN (Video 00:09–00:13)
+       ===================================================================== -->
+  <div id="splash-overlay" class="splash-overlay" aria-hidden="true">
+    <div class="splash-ring">
+      <div class="splash-arc"></div>
+      <div class="splash-heart">
+        <img src="logo.png" alt="MedFiles" class="splash-logo-img" />
+      </div>
+    </div>
+    <h2 class="splash-title">MedFiles</h2>
+    <p class="splash-sub">Your health, organized and connected</p>
+  </div>
+
+  <!-- =====================================================================
+       3. APLICACIÓN PRINCIPAL (Video 00:21–02:03 + Vista Conexiones)
+       ===================================================================== -->
+  <div id="app-shell" class="app-shell hidden">
+    <div id="sidebar-backdrop" class="sidebar-backdrop" onclick="closeSidebar()"></div>
+    <!-- SIDEBAR -->
+    <aside id="app-sidebar" class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand">
+          <span class="brand-mark">
+            <img src="logo.png" alt="MedFiles" class="brand-logo-img" />
+          </span>
+          <span class="brand-text">
+            <span class="brand-name">MedFiles</span>
+            <span class="brand-sub">CONNECTED CARE</span>
+          </span>
+        </div>
+        <button type="button" class="sidebar-close-btn" onclick="closeSidebar()" aria-label="Cerrar menú">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+      </div>
+
+      <nav id="sidebar-nav-main" class="sidebar-nav" aria-label="Menú principal"></nav>
+
+      <div class="sidebar-spacer"></div>
+
+      <button type="button" class="nav-link" data-nav-id="configuracion" onclick="navigate('configuracion')" style="margin-bottom:0.25rem;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span data-i18n="navSettings">Configuración</span>
+      </button>
+
+      <div class="sidebar-footer">
+        <button type="button" onclick="handleLogout()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          <span data-i18n="signOut">Cerrar sesión</span>
+        </button>
+        <span>v2.4</span>
+      </div>
+    </aside>
+
+    <!-- COLUMNA PRINCIPAL -->
+    <div class="main-col">
+      <!-- TOPBAR -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" class="icon-btn mobile-menu-btn" onclick="toggleSidebar(event)" aria-label="Abrir menú">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2">
+              <line x1="3" y1="6" x2="21" y2="6"/>
+              <line x1="3" y1="12" x2="21" y2="12"/>
+              <line x1="3" y1="18" x2="21" y2="18"/>
+            </svg>
+          </button>
+          <span class="view-label" data-i18n="viewLabel">VER</span>
+          <select id="role-select" class="role-select" onchange="changeRole(this.value)">
+            <option value="paciente">Paciente</option>
+            <option value="medico">Médico</option>
+            <option value="qf">QF</option>
+            <option value="farmacia">Farmacia</option>
+            <option value="admin">Administración</option>
+          </select>
+        </div>
+
+        <div class="topbar-right">
+          <div class="notif-wrap">
+            <button type="button" class="icon-btn" onclick="toggleNotifs(event)" aria-label="Notificaciones">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+              <span class="notif-badge" id="notif-count">2</span>
+            </button>
+            <div id="notif-popover" class="notif-popover" onclick="event.stopPropagation()">
+              <div class="notif-head">
+                <strong data-i18n="notifsTitle">Notificaciones</strong>
+                <span>2 nuevas</span>
+              </div>
+              <div class="notif-item" onclick="closePopovers(); navigate('citas')">
+                <span class="notif-icon">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                </span>
+                <div>
+                  <div class="notif-item-title">Cita próxima</div>
+                  <div class="notif-item-sub">Medicina general · 18 de mayo · 10:00 AM</div>
+                </div>
+              </div>
+              <div class="notif-item" onclick="closePopovers(); navigate('documentos')">
+                <span class="notif-icon">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/></svg>
+                </span>
+                <div>
+                  <div class="notif-item-title">Documento disponible</div>
+                  <div class="notif-item-sub">Resultados Laboratorio importados desde IPS</div>
+                </div>
+              </div>
+              <button type="button" class="notif-foot" onclick="closePopovers(); navigate('seguimiento')">Ver todas</button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- CONTENIDO DINÁMICO -->
+      <main class="content">
+        <!-- VISTA 1: INICIO (Paciente — estilo suave y aireado) -->
+        <section id="view-inicio" class="view-panel active">
+          <div class="pt-head">
+            <div>
+              <h1 data-i18n="greeting">Buenos días, Valentina</h1>
+              <p class="pt-date" data-i18n="greetingDate">Martes, 18 de mayo</p>
+            </div>
+            <button type="button" class="pt-cal-shortcut" onclick="navigate('horario')" title="Ver horario">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              <span>Horario</span>
+            </button>
+          </div>
+
+          <!-- 1. SECCIÓN PRINCIPAL ARRIBA: SIGUIENTES TOMAS -->
+          <div class="section-bar" style="margin-top:0.4rem;">
+            <h2>Siguientes tomas</h2>
+            <button type="button" class="section-link" onclick="navigate('horario')">Ver horario →</button>
+          </div>
+          <div id="home-meds-list" class="pt-meds-list"></div>
+
+          <!-- 2. DEBAJO: PRÓXIMA CITA COMPACTA -->
+          <div class="section-bar" style="margin-top:1.35rem;">
+            <h2>Próxima cita</h2>
+          </div>
+          <button type="button" class="pt-appt-card" onclick="navigate('citas')">
+            <span class="pt-appt-icon">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            </span>
+            <span class="pt-appt-body">
+              <span class="pt-appt-title">Medicina general</span>
+              <span class="pt-appt-sub">Dra. Laura Cárdenas · IPS Norte</span>
+            </span>
+            <span class="pt-appt-when">
+              <strong>18 May</strong>
+              <span>10:00 AM</span>
+            </span>
+          </button>
+
+          <!-- 3. DEBAJO: ACCESOS RÁPIDOS (fila horizontal de íconos) -->
+          <div class="section-bar" style="margin-top:1.35rem;">
+            <h2>Accesos rápidos</h2>
+          </div>
+          <div class="pt-quick-row" aria-label="Accesos rápidos">
+            <button type="button" class="pt-qicon-btn" onclick="navigate('citas')">
+              <span class="pt-qicon-box"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span>
+              <span>Citas</span>
+            </button>
+            <button type="button" class="pt-qicon-btn" onclick="navigate('tratamientos')">
+              <span class="pt-qicon-box"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.5 20.5L3.5 13.5a4.95 4.95 0 1 1 7-7l7 7a4.95 4.95 0 0 1-7 7z"/><line x1="8.5" y1="8.5" x2="15.5" y2="15.5"/></svg></span>
+              <span>Tratamientos</span>
+            </button>
+            <button type="button" class="pt-qicon-btn" onclick="navigate('documentos')">
+              <span class="pt-qicon-box"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></span>
+              <span>Documentos</span>
+            </button>
+            <button type="button" class="pt-qicon-btn" onclick="navigate('laboratorios')">
+              <span class="pt-qicon-box"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3"/></svg></span>
+              <span>Laboratorios</span>
+            </button>
+            <button type="button" class="pt-qicon-btn" onclick="navigate('adherencia')">
+              <span class="pt-qicon-box"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polyline points="9 12 11 14 15 10"/></svg></span>
+              <span>Adherencia</span>
+            </button>
+            <button type="button" class="pt-qicon-btn" onclick="navigate('seguimiento')">
+              <span class="pt-qicon-box"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></span>
+              <span>Seguimiento</span>
+            </button>
+          </div>
+
+
+        </section>
+
+        <!-- VISTA HORARIO / SEGUIMIENTO (Línea horaria con marcador de hora actual) -->
+        <section id="view-horario" class="view-panel">
+          <div class="pt-head">
+            <div>
+              <h1>Horario</h1>
+              <p class="pt-date">Mayo 2026</p>
+            </div>
+          </div>
+
+          <div id="week-strip-horario" class="pt-cal-strip" aria-label="Días de la semana"></div>
+
+          <div id="timeline-container" class="pt-timeline"></div>
+        </section>
+
+        <!-- VISTA 2: DOCUMENTOS MÉDICOS (Video 00:51–00:57) -->
+        <section id="view-documentos" class="view-panel">
+          <div class="page-head compact">
+            <div>
+              <h1>Documentos médicos</h1>
+              <p class="page-sub">Consulta de solo lectura de registros institucionales importados.</p>
+            </div>
+          </div>
+          <div class="info-banner">
+            <span>ℹ</span>
+            <span>Integración de solo lectura: MedFiles no crea, edita ni cancela registros institucionales.</span>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              <h2>Documentos recuperados</h2>
+              <div class="search-wrap">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input id="doc-search" class="search-input" type="text" placeholder="Buscar documento..." oninput="renderDocs()" />
+              </div>
+            </div>
+            <div id="docs-list" class="row-list"></div>
+          </div>
+        </section>
+
+        <!-- VISTA 3: CITAS (Video 00:58–01:01) -->
+        <section id="view-citas" class="view-panel">
+          <div class="page-head compact">
+            <div>
+              <h1>Citas</h1>
+              <p class="page-sub">Agenda clínica importada desde tu EPS/IPS.</p>
+            </div>
+          </div>
+          <div class="info-banner">
+            <span>ℹ</span>
+            <span>Integración de solo lectura: MedFiles no crea citas, agenda ni cancela registros institucionales.</span>
+          </div>
+          <div class="card">
+            <div id="citas-list" class="row-list"></div>
+          </div>
+        </section>
+
+        <!-- VISTA 4: TRATAMIENTOS (Video 01:02–01:07) -->
+        <section id="view-tratamientos" class="view-panel">
+          <div class="page-head compact">
+            <div>
+              <h1>Tratamientos</h1>
+              <p class="page-sub">Prescripciones activas e historial de dispensación.</p>
+            </div>
+          </div>
+          <div class="info-banner">
+            <span>ℹ</span>
+            <span>Integración de solo lectura: MedFiles no crea, edita ni cancela prescripciones institucionales.</span>
+          </div>
+          <div id="rx-container"></div>
+          <div class="disclaimer">Prescriptions are imported from the actual EPS/IPS source. MedFiles does not prescribe or modify treatments.</div>
+        </section>
+
+        <!-- VISTA 5: LABORATORIOS (Video 01:08–01:15) -->
+        <section id="view-laboratorios" class="view-panel">
+          <div class="page-head compact">
+            <div>
+              <h1>Laboratorios</h1>
+              <p class="page-sub">Resultados importados y carga de exámenes externos.</p>
+            </div>
+          </div>
+          <div class="info-banner">
+            <span>ℹ</span>
+            <span>Integración de solo lectura: MedFiles no crea, edita ni cancela registros institucionales.</span>
+          </div>
+          <div class="two-col">
+            <div class="card">
+              <div class="card-head"><h2>Resultados importados</h2></div>
+              <div id="labs-list" class="row-list"></div>
+            </div>
+            <div class="card">
+              <h2 style="margin:0 0 0.35rem;">Agregar resultado externo</h2>
+              <p class="page-sub" style="margin-bottom:1.1rem;font-size:0.8rem;">Para exámenes hospitalarios o externos. Conservamos el archivo original y su estado.</p>
+              <input id="lab-file-input" type="file" accept=".pdf,image/*" class="hidden" onchange="onLabFileSelected(this)" />
+              <button type="button" class="btn btn-teal" style="width:100%;margin-bottom:0.6rem;" onclick="document.getElementById('lab-file-input').click()">+ PDF, imagen o cámara</button>
+              <button type="button" class="btn" style="width:100%;" onclick="alert('Carga guiada por voz disponible próximamente.')">Cargar resultado por voz</button>
+              <div id="lab-upload-note" class="upload-note hidden"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VISTA 6: ADHERENCIA (Video 01:16–01:20) -->
+        <section id="view-adherencia" class="view-panel">
+          <div class="page-head compact">
+            <div>
+              <h1>Adherencia</h1>
+              <p class="page-sub">Registro personal de tomas y recordatorios.</p>
+            </div>
+          </div>
+          <div class="info-banner">
+            <span>ℹ</span>
+            <span>Integración de solo lectura: MedFiles no modifica prescripciones institucionales.</span>
+          </div>
+          <div class="two-col-eq">
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h2 style="margin:0;">Metformina 850 mg</h2>
+                  <div class="list-row-sub">Cada 12 horas · Medicamento recetado</div>
+                </div>
+                <span class="pill pill-info">Próxima toma</span>
+              </div>
+              <div class="dose-time">8:00 PM</div>
+              <div style="font-size:0.86rem;font-weight:600;margin-bottom:0.2rem;">¿Qué ocurrió con esta dosis?</div>
+              <div class="list-row-sub" style="margin-bottom:0.75rem;">Tu registro se almacena como historial de soporte</div>
+              <div class="dose-actions">
+                <button type="button" class="btn btn-teal" onclick="registrarToma('Tomada')">Tomada</button>
+                <button type="button" class="btn" onclick="registrarToma('No tomada')">No tomada</button>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h2>Historial de adherencia</h2></div>
+              <div id="adh-list" class="row-list"></div>
+              <button type="button" class="btn" style="width:100%;margin-top:1rem;" onclick="registrarToma('Confirmada')">Confirmar hora de primera dosis</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- VISTA 7: SEGUIMIENTO (Video 01:21–01:26) -->
+        <section id="view-seguimiento" class="view-panel">
+          <div class="page-head compact">
+            <div>
+              <h1>Seguimiento</h1>
+              <p class="page-sub">Actividades clínicas y avance de tu tratamiento.</p>
+            </div>
+          </div>
+          <div class="info-banner">
+            <span>ℹ</span>
+            <span>Integración de solo lectura: MedFiles no crea, edita ni cancela registros institucionales.</span>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              <h2>Actividades y progreso</h2>
+              <span class="pill pill-warn">4 pendientes</span>
+            </div>
+            <div class="followup-grid">
+              <div class="fu-card">
+                <div class="fu-top"><span class="pill pill-warn">Pendiente</span><span class="list-row-sub">Hoy</span></div>
+                <div class="fu-title">Confirmar primera dosis</div>
+                <div class="fu-sub">Metformina 850 mg · registro inicial</div>
+              </div>
+              <div class="fu-card">
+                <div class="fu-top"><span class="pill pill-info">Agendada</span><span class="list-row-sub">18 May</span></div>
+                <div class="fu-title">Consulta de medicina general</div>
+                <div class="fu-sub">Dra. Laura Cárdenas · 10:00 AM</div>
+              </div>
+              <div class="fu-card">
+                <div class="fu-top"><span class="pill pill-warn">Pendiente</span><span class="list-row-sub">22 May</span></div>
+                <div class="fu-title">Control de glucemia</div>
+                <div class="fu-sub">Laboratorio clínico · en ayunas</div>
+              </div>
+              <div class="fu-card">
+                <div class="fu-top"><span class="pill pill-ok">En curso</span><span class="list-row-sub">20% completado</span></div>
+                <div class="fu-title">Metformina · día 18 de 90</div>
+                <div class="fu-sub">Seguimiento trimestral de adherencia</div>
+                <div class="progress-track"><div class="progress-fill" style="width:20%"></div></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VISTAS QUÍMICO FARMACÉUTICO (QF) -->
+        <section id="view-qf-excepciones" class="view-panel">
+          <div class="page-head compact">
+            <div>
+              <h1>Bandeja de excepciones</h1>
+              <p class="page-sub">Auditoría clínica por excepción. Resuelve alertas prioritarias en un clic, sin doble digitación.</p>
+            </div>
+            <span class="pill pill-warn" id="qf-sync-pill">Última sync: hace 6 min · retraso leve</span>
+          </div>
+          <div class="qf-filter-bar">
+            <span class="pill pill-err" id="qf-pend-count">4 pendientes</span>
+            <span class="pill pill-ok" id="qf-res-count">0 resueltas</span>
+          </div>
+          <div id="qf-excepciones-list" class="qf-exc-list"></div>
+        </section>
+
+        <section id="view-qf-conciliacion" class="view-panel">
+          <div class="page-head compact">
+            <div>
+              <h1>Conciliación de entregas</h1>
+              <p class="page-sub">Comparación automática entre cantidad solicitada, despachada, aplicada y devuelta.</p>
+            </div>
+          </div>
+          <div class="conn-table-card">
+            <table class="mf-table">
+              <thead>
+                <tr>
+                  <th>Paciente</th>
+                  <th>Medicamento / CUM</th>
+                  <th>Solicitado</th>
+                  <th>Despachado</th>
+                  <th>Aplicado</th>
+                  <th>Devuelto</th>
+                  <th>Estado</th>
+                </tr>
+              </thead>
+              <tbody id="qf-conciliacion-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="view-qf-fv" class="view-panel">
+          <div class="page-head compact">
+            <div>
+              <h1>Farmacovigilancia y lotes</h1>
+              <p class="page-sub">Reportes de síntomas adversos vinculados a lote y código CUM.</p>
+            </div>
+          </div>
+          <div id="qf-fv-list" class="qf-exc-list"></div>
+        </section>
+
+        <section id="view-qf-pacientes" class="view-panel">
+          <div class="page-head compact">
+            <div>
+              <h1>Perfil de pacientes</h1>
+              <p class="page-sub">Vista de solo lectura sincronizada con el historial de medicación y adherencia.</p>
+            </div>
+          </div>
+          <div id="qf-pacientes-list" class="followup-grid"></div>
+        </section>
+
+        <!-- VISTA 8: ROLES (Médico / Farmacia) -->
+        <section id="view-rol-dashboard" class="view-panel">
+          <div class="page-head compact">
+            <div>
+              <h1 id="rol-title">Pacientes asignados</h1>
+              <p class="page-sub" id="rol-sub">Revisa historias compartidas, valida registros y emite prescripciones.</p>
+            </div>
+            <button type="button" class="btn btn-teal hidden" id="rol-admin-conn-btn" onclick="navigate('conexiones')">Gestionar conexiones →</button>
+          </div>
+          <div class="kpi-row-2">
+            <div class="kpi-card">
+              <div class="eyebrow" id="rol-kpi1-lbl">PACIENTES ACTIVOS</div>
+              <div class="kpi-num" id="rol-kpi1-val">18</div>
+              <div class="progress-track"><div class="progress-fill" id="rol-kpi1-bar" style="width:72%"></div></div>
+            </div>
+            <div class="kpi-card">
+              <div class="eyebrow" id="rol-kpi2-lbl">CITAS DE HOY</div>
+              <div class="kpi-num" id="rol-kpi2-val">4</div>
+              <div class="progress-track"><div class="progress-fill" id="rol-kpi2-bar" style="width:38%"></div></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              <h2>Actividad prioritaria</h2>
+              <div class="search-wrap">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input class="search-input" type="text" placeholder="Buscar..." />
+              </div>
+            </div>
+            <div class="row-list">
+              <div class="list-row">
+                <span class="avatar">CT</span>
+                <div class="list-row-body">
+                  <div class="list-row-title">Camila Torres</div>
+                  <div class="list-row-sub">Seguimiento activo · Actualizado hoy</div>
+                </div>
+                <span class="pill pill-warn">Pendiente</span>
+              </div>
+              <div class="list-row">
+                <span class="avatar">AG</span>
+                <div class="list-row-body">
+                  <div class="list-row-title">Andrés Gómez</div>
+                  <div class="list-row-sub">Seguimiento activo · Actualizado hoy</div>
+                </div>
+                <span class="pill pill-ok">En revisión</span>
+              </div>
+              <div class="list-row">
+                <span class="avatar">LM</span>
+                <div class="list-row-body">
+                  <div class="list-row-title">Lucía Martínez</div>
+                  <div class="list-row-sub">Seguimiento activo · Actualizado hoy</div>
+                </div>
+                <span class="pill pill-ok">En revisión</span>
+              </div>
+            </div>
+          </div>
+          <div class="disclaimer">El acceso está limitado por rol. Toda consulta conserva usuario, fecha, fuente y registro de auditoría.</div>
+        </section>
+
+        <!-- VISTA 9: CONEXIONES E INTEGRACIONES (NUEVA — Estilo MedFiles) -->
+        <section id="view-conexiones" class="view-panel">
+          <div class="page-head compact">
+            <div>
+              <h1>Conexiones e integraciones</h1>
+              <p class="page-sub">Conecta múltiples orígenes (SQL Server, SQLite, HL7 FHIR, API REST, CSV) hacia el modelo canónico de MedFiles.</p>
+            </div>
+            <div style="display:flex; gap:0.55rem; flex-wrap:wrap; align-items:center;">
+              <button type="button" class="btn btn-teal btn-sm" onclick="abrirModalNueva()">+ Nueva conexión</button>
+            </div>
+          </div>
+
+          <div class="info-banner">
+            <span>ℹ</span>
+            <span>Integración de solo lectura: MedFiles consulta vistas y endpoints autorizados sin modificar las bases de datos institucionales.</span>
+          </div>
+
+          <!-- Subtabs: Fuentes vs Mapeo -->
+          <div class="conn-toolbar">
+            <div class="subtabs">
+              <button type="button" class="subtab-btn active" id="subtab-fuentes" onclick="switchConnSubtab('fuentes')">Fuentes y conexiones</button>
+              <button type="button" class="subtab-btn" id="subtab-mapeo" onclick="switchConnSubtab('mapeo')">Mapeo de campos y estados</button>
+            </div>
+            <div class="search-wrap" id="conn-search-wrap">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input id="search-conexiones" class="search-input" type="text" placeholder="Buscar conexión..." oninput="renderTablaFuentes()" />
+            </div>
+          </div>
+
+          <!-- SUBTAB 1: TABLA DE CONEXIONES -->
+          <div id="conn-panel-fuentes">
+            <div class="conn-table-card">
+              <table class="mf-table">
+                <thead>
+                  <tr>
+                    <th>Nombre</th>
+                    <th>Origen</th>
+                    <th>Frecuencia</th>
+                    <th>Última prueba</th>
+                    <th>Activa</th>
+                    <th style="text-align:right; width:1%;">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-fuentes"></tbody>
+              </table>
+            </div>
+
+            <div id="status-lote" class="status-box"></div>
+
+            <!-- Vista previa real -->
+            <div id="card-preview" class="card hidden" style="margin-top:1.1rem;">
+              <div class="card-head">
+                <h2 id="preview-titulo">Vista previa real desde el origen</h2>
+                <span id="preview-meta" class="pill pill-ok"></span>
+              </div>
+              <div id="preview-cols" class="field-hint" style="margin-bottom:0.5rem;"></div>
+              <div class="preview-wrap">
+                <table class="mf-table">
+                  <thead id="preview-thead"></thead>
+                  <tbody id="preview-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- SUBTAB 2: MAPEO POR FUENTE -->
+          <div id="conn-panel-mapeo" class="hidden">
+            <div class="card" style="margin-bottom:1rem;">
+              <div class="card-head">
+                <h3>Equivalencia de columnas (Origen → MedFiles)</h3>
+                <div class="field" style="margin:0; min-width:260px;">
+                  <select id="select-fuente-mapeo" onchange="onCambiarFuenteMapeo()"></select>
+                </div>
+              </div>
+              <div class="preview-wrap">
+                <table class="mf-table">
+                  <thead>
+                    <tr>
+                      <th>Campo en MedFiles</th>
+                      <th>Columna / campo en origen</th>
+                      <th>Requerido</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tbody-mapeo-cols">
+                    <tr><td><code>codigo_cum</code></td><td><div class="field" style="margin:0"><input data-campo="codigo_cum" type="text" value="cod_medicamento_cum" /></div></td><td>Sí</td></tr>
+                    <tr><td><code>cantidad_solicitada</code></td><td><div class="field" style="margin:0"><input data-campo="cantidad_solicitada" type="text" value="cant_sol" /></div></td><td>Sí</td></tr>
+                    <tr><td><code>cantidad_despachada</code></td><td><div class="field" style="margin:0"><input data-campo="cantidad_despachada" type="text" value="cant_desp" /></div></td><td>Sí</td></tr>
+                    <tr><td><code>cantidad_aplicada</code></td><td><div class="field" style="margin:0"><input data-campo="cantidad_aplicada" type="text" value="cant_apl" /></div></td><td>No</td></tr>
+                    <tr><td><code>lote</code></td><td><div class="field" style="margin:0"><input data-campo="lote" type="text" value="num_lote" /></div></td><td>No</td></tr>
+                    <tr><td><code>fecha_vencimiento</code></td><td><div class="field" style="margin:0"><input data-campo="fecha_vencimiento" type="text" value="fec_vence" /></div></td><td>No</td></tr>
+                    <tr><td><code>estado_origen</code></td><td><div class="field" style="margin:0"><input data-campo="estado_origen" type="text" value="estado_aplicacion" /></div></td><td>Sí</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head"><h3>Equivalencia de estados</h3></div>
+              <table class="mf-table">
+                <thead>
+                  <tr><th>Valor en origen</th><th>Estado normalizado</th></tr>
+                </thead>
+                <tbody id="tbody-mapeo-estados">
+                  <tr>
+                    <td><div class="field" style="margin:0"><input class="est-origen" type="text" value="Se Realizó" /></div></td>
+                    <td><div class="field" style="margin:0"><select class="est-norm"><option selected>aplicada</option><option>no_aplicada</option><option>rechazada</option><option>pendiente</option></select></div></td>
+                  </tr>
+                  <tr>
+                    <td><div class="field" style="margin:0"><input class="est-origen" type="text" value="No Se Realizó" /></div></td>
+                    <td><div class="field" style="margin:0"><select class="est-norm"><option>aplicada</option><option selected>no_aplicada</option><option>rechazada</option><option>pendiente</option></select></div></td>
+                  </tr>
+                  <tr>
+                    <td><div class="field" style="margin:0"><input class="est-origen" type="text" value="Rechazó" /></div></td>
+                    <td><div class="field" style="margin:0"><select class="est-norm"><option>aplicada</option><option>no_aplicada</option><option selected>rechazada</option><option>pendiente</option></select></div></td>
+                  </tr>
+                </tbody>
+              </table>
+              <div class="modal-actions">
+                <button type="button" class="btn btn-teal" onclick="guardarMapeo()">Guardar mapeo de esta fuente</button>
+              </div>
+              <div id="status-mapeo" class="status-box"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VISTA CONFIGURACIÓN (Perfil, Tema, Idioma) -->
+        <section id="view-configuracion" class="view-panel">
+          <div class="page-head compact">
+            <div>
+              <h1>Configuración</h1>
+              <p class="page-sub">Perfil activo, apariencia e idioma de la aplicación.</p>
+            </div>
+          </div>
+
+          <div class="card" style="margin-bottom:1rem;">
+            <div class="list-row" style="padding:0; border-bottom:none;">
+              <span class="avatar" id="cfg-avatar" style="width:44px;height:44px;font-size:1rem;">VR</span>
+              <div class="list-row-body">
+                <div class="list-row-title" id="cfg-user-name">Valentina Rojas</div>
+                <div class="list-row-sub" id="cfg-user-role">Paciente</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="row-list">
+              <div class="list-row">
+                <div class="list-row-body">
+                  <div class="list-row-title">Modo oscuro</div>
+                  <div class="list-row-sub">Cambia entre fondo claro y fondo oscuro.</div>
+                </div>
+                <label class="switch" title="Modo oscuro">
+                  <input type="checkbox" id="cfg-dark-toggle" onchange="toggleDark()" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+              <div class="list-row">
+                <div class="list-row-body">
+                  <div class="list-row-title">Idioma</div>
+                  <div class="list-row-sub">Selecciona el idioma de la interfaz.</div>
+                </div>
+                <div class="subtabs">
+                  <button type="button" class="subtab-btn active" id="cfg-lang-es" onclick="setLang('es')">ES</button>
+                  <button type="button" class="subtab-btn" id="cfg-lang-en" onclick="setLang('en')">EN</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       4. MODAL NUEVA / EDITAR CONEXIÓN
+       ===================================================================== -->
+  <div id="modal-fuente" class="modal-backdrop" onclick="onBackdropClick(event)">
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="editor-titulo">
+      <div class="modal-head">
+        <div>
+          <h2 id="editor-titulo">Nueva conexión</h2>
+          <p class="modal-sub">Configura un origen de datos de solo lectura.</p>
+        </div>
+        <button type="button" class="modal-close" aria-label="Cerrar" onclick="cerrarModal()">×</button>
+      </div>
+
+      <div class="modal-section">
+        <div class="form-grid">
+          <div class="field">
+            <label for="nombre">Nombre</label>
+            <input id="nombre" type="text" placeholder="Ej. IPS Norte — Fórmulas" />
+          </div>
+          <div class="field">
+            <label for="tipo">Conector</label>
+            <select id="tipo" onchange="toggleOrigen()">
+              <option value="mssql">SQL Server</option>
+              <option value="sqlite">SQLite local</option>
+              <option value="fhir">HL7 FHIR</option>
+              <option value="api">API REST</option>
+              <option value="csv">Archivo CSV</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="entidad_tipo">Entidad</label>
+            <select id="entidad_tipo">
+              <option value="IPS">IPS / Clínica</option>
+              <option value="EPS">EPS / Asegurador</option>
+              <option value="Droguería">Droguería</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="freq">Frecuencia</label>
+            <select id="freq">
+              <option value="5" selected>Cada 5 minutos</option>
+              <option value="1">Cada 1 minuto</option>
+              <option value="15">Cada 15 minutos</option>
+              <option value="60">Cada 60 minutos</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-section">
+        <div class="modal-section-title">Acceso</div>
+        <div class="form-grid form-grid-host">
+          <div class="field">
+            <label for="host" id="lbl-host">Servidor / Host</label>
+            <input id="host" type="text" placeholder="10.10.20.15 o sql.ips.local" />
+          </div>
+          <div class="field" id="wrap-port">
+            <label for="port">Puerto</label>
+            <input id="port" type="number" value="1433" />
+          </div>
+        </div>
+        <div class="form-grid" style="margin-top:0.9rem;">
+          <div class="field" id="wrap-db">
+            <label for="db">Base de datos</label>
+            <input id="db" type="text" placeholder="DG_PROD" />
+          </div>
+          <div class="field" id="wrap-vista">
+            <label for="vista">Vista de lectura</label>
+            <input id="vista" type="text" value="dbo.vw_farma_trazabilidad" />
+          </div>
+          <div class="field" id="wrap-user">
+            <label for="user">Usuario (solo lectura)</label>
+            <input id="user" type="text" placeholder="usr_medfiles_ro" />
+          </div>
+          <div class="field" id="wrap-secret">
+            <label for="secret">Contraseña / API Key</label>
+            <input id="secret" type="password" placeholder="••••••••••••" />
+          </div>
+        </div>
+        <div class="field-hint" id="hint-secret" style="margin-top:0.45rem;">Se guarda en el servidor y nunca se muestra al cliente.</div>
+      </div>
+
+      <details class="modal-advanced">
+        <summary>Opciones avanzadas</summary>
+        <div class="form-grid" style="margin-top:0.85rem;">
+          <div class="field">
+            <label for="campo_inc">Campo incremental</label>
+            <input id="campo_inc" type="text" value="fecha_actualizacion" />
+          </div>
+          <div class="field">
+            <label for="centro">Sede (opcional)</label>
+            <input id="centro" type="text" placeholder="Ej. Sede Norte" />
+          </div>
+        </div>
+      </details>
+
+      <div id="status-conexion" class="status-box"></div>
+
+      <div class="modal-footer">
+        <button type="button" id="btn-probar" class="btn" onclick="probarConexion()">Probar conexión</button>
+        <div class="modal-footer-right">
+          <button type="button" class="btn" onclick="cerrarModal()">Cancelar</button>
+          <button type="button" class="btn btn-teal" onclick="guardarFuente()">Guardar conexión</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL DETALLE DE MEDICAMENTO (Adherencia + Trazabilidad + Confirmar)
+       ===================================================================== -->
+  <div id="modal-med-detail" class="modal-backdrop" onclick="onMedBackdropClick(event)">
+    <div class="modal-dialog modal-med" role="dialog" aria-modal="true" aria-labelledby="med-modal-title">
+      <div class="modal-head">
+        <div style="display:flex;align-items:center;gap:0.85rem;">
+          <span id="med-modal-icon" class="med-form-icon"></span>
+          <div>
+            <h2 id="med-modal-title">Medicamento</h2>
+            <p class="modal-sub" id="med-modal-sub">—</p>
+          </div>
+        </div>
+        <button type="button" class="modal-close" aria-label="Cerrar" onclick="cerrarModalMed()">×</button>
+      </div>
+
+      <div class="med-detail-grid">
+        <div class="med-detail-box">
+          <div class="eyebrow">Adherencia del mes</div>
+          <div style="display:flex;justify-content:space-between;align-items:baseline;">
+            <strong id="med-modal-adh-text" style="font-size:1.25rem;">4/31 tomadas</strong>
+            <span id="med-modal-adh-pct" class="pill pill-info">13%</span>
+          </div>
+          <div class="progress-track"><div id="med-modal-adh-bar" class="progress-fill" style="width:13%"></div></div>
+        </div>
+        <div class="med-detail-box">
+          <div class="eyebrow">Dosis y frecuencia</div>
+          <div id="med-modal-dosis" style="font-weight:700;font-size:1rem;">—</div>
+          <div id="med-modal-horarios" class="field-hint">—</div>
+        </div>
+      </div>
+
+      <div class="modal-section" style="margin-top:1.15rem;">
+        <div class="modal-section-title">Línea de trazabilidad</div>
+        <div id="med-modal-trace" class="trace-steps"></div>
+      </div>
+
+      <div id="med-modal-feedback" class="status-box"></div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn" onclick="cerrarModalMed()">Cerrar</button>
+        <button type="button" id="med-modal-confirm-btn" class="btn btn-teal" onclick="confirmarTomaDesdeModal()">Confirmar toma</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BARRA INFERIOR PACIENTE (Inicio | + | Horario) -->
+  <nav id="patient-bottom-nav" class="pt-bottom-nav hidden" aria-label="Navegación rápida">
+    <button type="button" class="pt-bnav-btn active" data-bnav="inicio" onclick="navigate('inicio')" aria-label="Inicio">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 10v10h14V10"/></svg>
+      <span>Inicio</span>
+    </button>
+    <button type="button" class="pt-bnav-plus" onclick="openQuickMedModal()" aria-label="Agregar medicamento o recordatorio">
+      <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    </button>
+    <button type="button" class="pt-bnav-btn" data-bnav="horario" onclick="navigate('horario')" aria-label="Horario">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      <span>Horario</span>
+    </button>
+  </nav>
+
+  <!-- MODAL RÁPIDO "+" (Agregar recordatorio personal) -->
+  <div id="modal-quick-med" class="modal-backdrop" onclick="if(event.target.id==='modal-quick-med') closeQuickMedModal()">
+    <div class="modal-dialog modal-med" role="dialog" aria-modal="true" aria-labelledby="quick-med-title">
+      <div class="modal-head">
+        <div>
+          <h2 id="quick-med-title">Agregar recordatorio</h2>
+          <p class="modal-sub">Solo seguimiento personal en tu dispositivo.</p>
+        </div>
+        <button type="button" class="modal-close" aria-label="Cerrar" onclick="closeQuickMedModal()">×</button>
+      </div>
+      <form onsubmit="saveQuickMed(event)">
+        <div class="field"><label for="qm-name">Medicamento</label><input id="qm-name" type="text" placeholder="Ej. Omega 3" required /></div>
+        <div class="form-grid">
+          <div class="field"><label for="qm-dose">Dosis</label><input id="qm-dose" type="text" placeholder="Ej. 1000 mg" required /></div>
+          <div class="field"><label for="qm-time">Hora</label><input id="qm-time" type="text" value="8:00 PM" required /></div>
+        </div>
+        <div class="field" style="margin-top:0.85rem;">
+          <label for="qm-note">Indicaciones</label>
+          <select id="qm-note">
+            <option>Con comida</option>
+            <option>En ayunas</option>
+            <option>Antes de dormir</option>
+          </select>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn" onclick="closeQuickMedModal()">Cancelar</button>
+          <button type="submit" class="btn btn-teal">Guardar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       5. ASISTENTE IA FLOTANTE (Lumi)
+       ===================================================================== -->
+  <button type="button" id="ai-fab" class="ai-fab hidden" onclick="toggleAI()" aria-label="Lumi — Asistente MedFiles" title="Lumi — Asistente MedFiles">
+    <img src="mascot.jpg" alt="Lumi" class="ai-fab-img" />
+  </button>
+
+  <div id="ai-panel" class="ai-panel">
+    <div class="ai-head">
+      <div style="display:flex;align-items:center;gap:0.65rem;">
+        <img src="mascot.jpg" alt="Lumi" class="ai-head-avatar" />
+        <div>
+          <strong>Lumi · MedFiles Assistant</strong>
+          <small>How can I help you today?</small>
+        </div>
+      </div>
+      <button type="button" class="ai-close" onclick="toggleAI()" aria-label="Cerrar">×</button>
+    </div>
+    <div id="ai-body" class="ai-body">
+      <div class="ai-bubble">Hi! I'm your MedFiles assistant. How can I help you today?</div>
+      <div class="ai-chips">
+        <button type="button" class="ai-chip" onclick="askAI('Resumen de mi día')">Resumen de mi día</button>
+        <button type="button" class="ai-chip" onclick="askAI('Ver próximos medicamentos')">Próximos medicamentos</button>
+        <button type="button" class="ai-chip" onclick="askAI('Mis próximas citas')">Mis próximas citas</button>
+        <button type="button" class="ai-chip" onclick="askAI('Estado de conexiones')">Estado de conexiones</button>
+      </div>
+    </div>
+    <form class="ai-input-row" onsubmit="submitAI(event)">
+      <input id="ai-input" type="text" placeholder="Escribe tu pregunta..." />
+      <button type="submit" class="btn btn-teal btn-sm">Enviar</button>
+    </form>
+    <div class="ai-foot">MedFiles no diagnostica, prescribe ni modifica tratamientos.</div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

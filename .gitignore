@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+proyecto/simulador/simulador/simulador.db
+proyecto/aplicacion/farmatrace.db
+.venv/
+venv/
+.claude/
